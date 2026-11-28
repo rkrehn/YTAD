@@ -845,8 +845,7 @@ namespace YTPD
         private void WriteError(string msg)
         {
             string strFile = Application.StartupPath + "\\error.log";
-            if (!System.IO.File.Exists(strFile)) System.IO.File.Create(strFile);
-
+            // StreamWriter in append mode creates the file itself; File.Create() left its handle open and locked the log
             using (var sr = new StreamWriter(strFile, true, Encoding.UTF8))
             {
                 sr.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " - " + msg);

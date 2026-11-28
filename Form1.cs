@@ -213,12 +213,14 @@ namespace YTPD
                             var match = progressRegex.Match(e.Data);
                             if (match.Success)
                             {
-                                var percentage = match.Groups[1].Value;
+                                // yt-dlp always prints a '.' as decimal separator, so parse culture-independent
+                                // (current culture crashes on e.g. pl-PL/fr-FR and misreads "45.3" as 453 on de-DE)
+                                var percentage = Convert.ToDecimal(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
                                 // Update UI thread-safe
                                 dgv_downloads.Invoke(new Action(() =>
                                 {
-                                    row.Cells["DL"].Value = Math.Round(Convert.ToDecimal(percentage), 0);
-                                    if (Convert.ToDecimal(percentage) == 100) row.Cells["Converted"].Value = "Converting...";
+                                    row.Cells["DL"].Value = Math.Round(percentage, 0);
+                                    if (percentage == 100) row.Cells["Converted"].Value = "Converting...";
                                 }));
                             }
                         }

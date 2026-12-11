@@ -165,7 +165,7 @@
             // 
             SongNum.HeaderText = "#";
             SongNum.Name = "SongNum";
-            SongNum.Width = 25;
+            SongNum.AutoSizeMode = DataGridViewAutoSizeColumnMode.DisplayedCells;
             // 
             // Song
             // 
@@ -179,7 +179,7 @@
             // 
             Duration.HeaderText = "Duration";
             Duration.Name = "Duration";
-            Duration.Width = 75;
+            Duration.AutoSizeMode = DataGridViewAutoSizeColumnMode.DisplayedCells;
             // 
             // Link
             // 
@@ -191,7 +191,7 @@
             // 
             DL.HeaderText = "DL %";
             DL.Name = "DL";
-            DL.Width = 40;
+            DL.AutoSizeMode = DataGridViewAutoSizeColumnMode.DisplayedCells;
             // 
             // Tagged
             // 
@@ -203,7 +203,7 @@
             // 
             Converted.HeaderText = "Converted";
             Converted.Name = "Converted";
-            Converted.Width = 90;
+            Converted.AutoSizeMode = DataGridViewAutoSizeColumnMode.DisplayedCells;
             // 
             // label2
             // 

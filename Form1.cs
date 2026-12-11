@@ -83,6 +83,9 @@ namespace YTPD
                 // if the user paused downloading, then go away
                 if (isPaused) return;
 
+                // the last row is the placeholder for new entries, it is always empty and can't be deleted
+                if (row.IsNewRow) continue;
+
                 // delete empty rows
                 if (row.Cells[3].Value == null || row.Cells[3].Value.ToString().Length < 1)
                 {

@@ -26,6 +26,7 @@ namespace YTPD
         public static bool isPaused = false;
         public static bool isSaving = false;
         public string albumURL = "";
+        private bool ytDlpUpdated = false;
 
         public record SongDef
         {
@@ -328,12 +329,16 @@ namespace YTPD
                 // Start the process
                 process.Start();
 
+                // Read both streams while it's running, a full pipe would block yt-dlp and we'd wait forever
+                Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+                Task<string> errorTask = process.StandardError.ReadToEndAsync();
+
                 // Wait for the process to complete asynchronously
                 await process.WaitForExitAsync();
 
                 // Read the output (optional)
-                string output = await process.StandardOutput.ReadToEndAsync();
-                string errors = await process.StandardError.ReadToEndAsync();
+                string output = await outputTask;
+                string errors = await errorTask;
 
                 // Display the output (optional)
                 if (!string.IsNullOrEmpty(errors))
@@ -699,9 +704,25 @@ namespace YTPD
             btn_Resume.Visible = true;
         }
 
-        private void btn_Resume_Click(object sender, EventArgs e)
+        private async void btn_Resume_Click(object sender, EventArgs e)
         {
-            UpdateYtDlp();
+            // "yt-dlp -U" replaces yt-dlp.exe, which crashes every yt-dlp that is running at that moment.
+            // So update only once, before the first download, and don't start anything until it's done.
+            if (!ytDlpUpdated)
+            {
+                ytDlpUpdated = true;
+                btn_Resume.Enabled = false;
+                btn_GetAlbum.Enabled = false;
+                lbl_status.Text = "Updating yt-dlp...";
+
+                await UpdateYtDlp();
+                if (IsDisposed) return; // closed in the meantime
+
+                lbl_status.Text = "";
+                btn_Resume.Enabled = true;
+                btn_GetAlbum.Enabled = true;
+            }
+
             isPaused = false;
             timer1.Enabled = true;
             //timer_convert.Enabled = true;

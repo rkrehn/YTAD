@@ -251,6 +251,9 @@ namespace YTPD
                     }
                     else
                     {
+                        // 100 + not converted = failed. Anything between 0 and 100 counts as running and would block the queue
+                        row.Cells["DL"].Value = "100";
+                        row.Cells["Converted"].Value = "No";
                         dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.DarkRed;
                         dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.White;
                         WriteError(allOutput + "\n" + errorBuilder);
@@ -276,10 +279,6 @@ namespace YTPD
                     // actual stream
                     //var stream = await youtube.Videos.Streams.GetAsync(streamInfo);
                     //await youtube.Videos.Streams.DownloadAsync(streamInfo, fullpath, progress);
-
-                    // set colors
-                    dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.Azure;
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.Black;
                     }
                     catch (Exception ex)
                     {
@@ -460,7 +459,7 @@ namespace YTPD
                     {
                         row.Cells["Tagged"].Value = "0";
                         row.Cells["Converted"].Value = "No";
-                        break;
+                        continue; // a failed song must not keep the other ones from being tagged
                     }
 
                     // check if file is in use
@@ -586,8 +585,12 @@ namespace YTPD
                     }
 
                     // if the DLPercent is not 100 or 0, then restart the download
-                    //Int16 dlpercent = Convert.ToInt16(dgv_downloads.Rows[rowIndex].Cells["DL"].Value.ToString());
-                    //if (dlpercent > 0 && dlpercent < 100) dgv_downloads.Rows[rowIndex].Cells["DL"].Value = "0";
+                    // (the last line is empty, so it has no percentage)
+                    if (int.TryParse(dgv_downloads.Rows[rowIndex].Cells["DL"].Value?.ToString(), out int dlpercent) && dlpercent != 0 && dlpercent != 100)
+                    {
+                        dgv_downloads.Rows[rowIndex].Cells["DL"].Value = "0";
+                        dgv_downloads.Rows[rowIndex].Cells["Converted"].Value = "No";
+                    }
                 }
 
                 dgv_downloads.Refresh();

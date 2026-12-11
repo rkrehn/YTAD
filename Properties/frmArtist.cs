@@ -57,19 +57,26 @@ namespace YTPD.Properties
 
         private void btn_Process_Click(object sender, EventArgs e)
         {
+            // commit a checkbox that is still being edited
+            dataDisco.EndEdit();
+
             foreach (DataGridViewRow row in dataDisco.Rows)
             {
                 if (row.Cells[0].Value == null) continue;
 
-                if (row.Cells[0].Value.ToString() == "1")
+                // the cell starts as 1 (Rows.Add) but holds true/false once the user toggles it
+                if (Convert.ToBoolean(row.Cells[0].Value))
                 {
                     albumData += row.Cells[2].Value.ToString() + ";";
                 }
             }
 
-            // save album data
-            Properties.Settings.Default.AlbumData = albumData.Substring(0, albumData.Length - 1);
-            Properties.Settings.Default.Save();
+            // save album data (nothing selected: FormClosing stores "END")
+            if (albumData.Length > 0)
+            {
+                Properties.Settings.Default.AlbumData = albumData.Substring(0, albumData.Length - 1);
+                Properties.Settings.Default.Save();
+            }
 
             this.Visible = false;
             this.Close();

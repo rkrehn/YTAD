@@ -125,6 +125,7 @@ namespace YTPD
                     link = System.Text.RegularExpressions.Regex.Replace(link, @"&list=[^&]*", "");
 
                     row.Cells["DL"].Value = "1";
+                    currentRun.Add(row);
 
                     // create artist directory
                     if (!Directory.Exists(txt_Dir.Text + "\\" + artist))
@@ -251,6 +252,9 @@ namespace YTPD
                     }
                     else
                     {
+                        // 100 + not converted = failed. Anything between 0 and 100 counts as running and would block the queue
+                        row.Cells["DL"].Value = "100";
+                        row.Cells["Converted"].Value = "No";
                         dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.DarkRed;
                         dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.White;
                         WriteError(allOutput + "\n" + errorBuilder);
@@ -262,6 +266,7 @@ namespace YTPD
                         }
                         if (errorBuilder.Contains("unavailable"))
                         {
+                            currentRun.Remove(row); // trying again won't help
                             row.Cells["DL"].Value = "100";
                             PauseSystem();
                             MessageBox.Show("YouTube is showing this song as unavailable for download. We'll have to skip for now.", "YouTube Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -276,10 +281,6 @@ namespace YTPD
                     // actual stream
                     //var stream = await youtube.Videos.Streams.GetAsync(streamInfo);
                     //await youtube.Videos.Streams.DownloadAsync(streamInfo, fullpath, progress);
-
-                    // set colors
-                    dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.Azure;
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.Black;
                     }
                     catch (Exception ex)
                     {
@@ -307,6 +308,8 @@ namespace YTPD
                     break;
                 }
             }
+
+            CheckFinished();
 
             // turn timer back on when done
             timer1.Enabled = true;
@@ -410,6 +413,77 @@ namespace YTPD
             }
         }
 
+        // Failed songs are retried automatically, but only after everything else is done. YouTube must not block us
+        // for hammering it, so there are few songs, few rounds and long pauses.
+        private static readonly TimeSpan[] retryWaits = { TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5) }; // one per round
+        private static readonly TimeSpan retryGap = TimeSpan.FromSeconds(30); // between two songs of a round
+        private const int maxRetrySongs = 5; // if more than that fail, it's not just a hiccup
+        private readonly HashSet<DataGridViewRow> currentRun = new(); // songs started since the last "finished" message
+        private readonly Queue<DataGridViewRow> retryQueue = new();
+        private DateTime retryAt;
+        private int retryRound = 0;
+
+        // same definition as "Failed" in the status bar
+        private static bool IsFailed(DataGridViewRow row)
+        {
+            return row.Cells["DL"].Value?.ToString() == "100" && row.Cells["Converted"].Value?.ToString() == "No";
+        }
+
+        // once the whole list is done: retry the failed songs, then tell the user about the result
+        private void CheckFinished()
+        {
+            if (isPaused || currentRun.Count == 0) return;
+
+            var songs = dgv_downloads.Rows.Cast<DataGridViewRow>().Where(row => !string.IsNullOrEmpty(row.Cells["Song"].Value?.ToString())).ToList();
+            if (songs.Any(row => row.Cells["DL"].Value?.ToString() != "100")) return;
+
+            // forget songs that were removed or restarted by the user in the meantime
+            while (retryQueue.Count > 0 && !(songs.Contains(retryQueue.Peek()) && IsFailed(retryQueue.Peek()))) retryQueue.Dequeue();
+
+            if (retryQueue.Count > 0)
+            {
+                if (DateTime.Now < retryAt) return;
+
+                // put one song back into the list, the next timer tick downloads it
+                DataGridViewRow next = retryQueue.Dequeue();
+                next.Cells["DL"].Value = "0";
+                next.Cells["Tagged"].Value = "0";
+                retryAt = DateTime.Now + retryGap;
+                return;
+            }
+
+            // don't wait for the timer: the last song has to be tagged before we call it finished
+            timer_tag_Tick(this, EventArgs.Empty);
+            SaveDataGridViewToCSV();
+
+            var failed = songs.Where(IsFailed).ToList();
+            var retry = failed.Where(currentRun.Contains).ToList();
+            if (retry.Count > 0 && retry.Count <= maxRetrySongs && retryRound < retryWaits.Length)
+            {
+                retry.ForEach(retryQueue.Enqueue);
+                retryAt = DateTime.Now + retryWaits[retryRound];
+                retryRound++;
+                timer_count_Tick(this, EventArgs.Empty); // shows the time of the next retry
+                return;
+            }
+
+            currentRun.Clear();
+            retryRound = 0;
+            timer_count_Tick(this, EventArgs.Empty); // the status bar has to match the message
+            if (songs.Count == 0) return; // the list was cleared in the meantime
+
+            if (failed.Count == 0)
+            {
+                MessageBox.Show(this, "All downloads are finished.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            const int maxListed = 10;
+            string list = string.Join("\n", failed.Take(maxListed).Select(row => row.Cells["Artist"].Value + " - " + row.Cells["Song"].Value));
+            if (failed.Count > maxListed) list += $"\n... and {failed.Count - maxListed} more";
+            MessageBox.Show(this, $"Downloads are finished, but {failed.Count} of {songs.Count} songs failed:\n\n{list}\n\nYou can try again later: right-click the list and choose \"Restart Broken Downloads\". Details are in error.log.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
         private void timer_tag_Tick(object sender, EventArgs e)
         {
             // prepare variables
@@ -460,7 +534,7 @@ namespace YTPD
                     {
                         row.Cells["Tagged"].Value = "0";
                         row.Cells["Converted"].Value = "No";
-                        break;
+                        continue; // a failed song must not keep the other ones from being tagged
                     }
 
                     // check if file is in use
@@ -586,8 +660,12 @@ namespace YTPD
                     }
 
                     // if the DLPercent is not 100 or 0, then restart the download
-                    //Int16 dlpercent = Convert.ToInt16(dgv_downloads.Rows[rowIndex].Cells["DL"].Value.ToString());
-                    //if (dlpercent > 0 && dlpercent < 100) dgv_downloads.Rows[rowIndex].Cells["DL"].Value = "0";
+                    // (the last line is empty, so it has no percentage)
+                    if (int.TryParse(dgv_downloads.Rows[rowIndex].Cells["DL"].Value?.ToString(), out int dlpercent) && dlpercent != 0 && dlpercent != 100)
+                    {
+                        dgv_downloads.Rows[rowIndex].Cells["DL"].Value = "0";
+                        dgv_downloads.Rows[rowIndex].Cells["Converted"].Value = "No";
+                    }
                 }
 
                 dgv_downloads.Refresh();
@@ -834,6 +912,7 @@ namespace YTPD
             }
 
             lbl_status.Text = "Not Started: " + NotStarted.ToString() + "  ¤  Downloaded: " + Downloaded.ToString() + "  ¤  Failed: " + Failed.ToString() + "  ¤  Completed: " + Completed.ToString();
+            if (retryQueue.Count > 0) lbl_status.Text += "  ¤  Next retry: " + retryAt.ToString("HH:mm:ss");
         }
 
         private void saveTableToolStripMenuItem_Click(object sender, EventArgs e)

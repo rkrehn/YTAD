@@ -90,6 +90,7 @@
             // 
             // txt_URL
             // 
+            txt_URL.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             txt_URL.Location = new Point(81, 11);
             txt_URL.Margin = new Padding(3, 2, 3, 2);
             txt_URL.Name = "txt_URL";
@@ -99,6 +100,7 @@
             // 
             // btn_GetAlbum
             // 
+            btn_GetAlbum.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btn_GetAlbum.Location = new Point(611, 9);
             btn_GetAlbum.Margin = new Padding(3, 2, 3, 2);
             btn_GetAlbum.Name = "btn_GetAlbum";
@@ -110,6 +112,7 @@
             // 
             // dgv_downloads
             // 
+            dgv_downloads.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             dgv_downloads.BackgroundColor = Color.Azure;
             dgv_downloads.BorderStyle = BorderStyle.Fixed3D;
             dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
@@ -141,6 +144,8 @@
             // 
             // Artist
             // 
+            Artist.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            Artist.FillWeight = 150F;
             dataGridViewCellStyle2.BackColor = Color.Azure;
             dataGridViewCellStyle2.ForeColor = Color.Black;
             Artist.DefaultCellStyle = dataGridViewCellStyle2;
@@ -150,6 +155,8 @@
             // 
             // Album
             // 
+            Album.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            Album.FillWeight = 150F;
             Album.HeaderText = "Album";
             Album.Name = "Album";
             Album.Width = 150;
@@ -162,6 +169,8 @@
             // 
             // Song
             // 
+            Song.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            Song.FillWeight = 200F;
             Song.HeaderText = "Song";
             Song.Name = "Song";
             Song.Width = 200;
@@ -207,6 +216,7 @@
             // 
             // txt_Dir
             // 
+            txt_Dir.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             txt_Dir.Enabled = false;
             txt_Dir.Location = new Point(136, 42);
             txt_Dir.Margin = new Padding(3, 2, 3, 2);
@@ -217,6 +227,7 @@
             // 
             // button2
             // 
+            button2.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             button2.Location = new Point(725, 41);
             button2.Margin = new Padding(3, 2, 3, 2);
             button2.Name = "button2";
@@ -243,6 +254,7 @@
             // 
             // btn_Pause
             // 
+            btn_Pause.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             btn_Pause.Location = new Point(12, 429);
             btn_Pause.Name = "btn_Pause";
             btn_Pause.Size = new Size(75, 23);
@@ -254,6 +266,7 @@
             // 
             // btn_Resume
             // 
+            btn_Resume.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btn_Resume.Location = new Point(712, 429);
             btn_Resume.Name = "btn_Resume";
             btn_Resume.Size = new Size(75, 23);
@@ -351,6 +364,7 @@
             // 
             // btn_GetArtist
             // 
+            btn_GetArtist.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btn_GetArtist.Location = new Point(693, 9);
             btn_GetArtist.Margin = new Padding(3, 2, 3, 2);
             btn_GetArtist.Name = "btn_GetArtist";
@@ -362,6 +376,7 @@
             // 
             // webView21
             // 
+            webView21.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             webView21.AllowExternalDrop = true;
             webView21.CreationProperties = null;
             webView21.DefaultBackgroundColor = Color.White;
@@ -375,6 +390,7 @@
             // 
             // txt_Cookies
             // 
+            txt_Cookies.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             txt_Cookies.Enabled = false;
             txt_Cookies.Location = new Point(104, 69);
             txt_Cookies.Margin = new Padding(3, 2, 3, 2);
@@ -394,6 +410,7 @@
             // 
             // button1
             // 
+            button1.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             button1.Location = new Point(591, 67);
             button1.Margin = new Padding(3, 2, 3, 2);
             button1.Name = "button1";
@@ -405,6 +422,7 @@
             // 
             // chk_Cookies
             // 
+            chk_Cookies.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             chk_Cookies.AutoSize = true;
             chk_Cookies.Location = new Point(662, 71);
             chk_Cookies.Name = "chk_Cookies";
@@ -416,6 +434,7 @@
             // 
             // lbl_CookieHelp
             // 
+            lbl_CookieHelp.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             lbl_CookieHelp.AutoSize = true;
             lbl_CookieHelp.BackColor = Color.DodgerBlue;
             lbl_CookieHelp.FlatStyle = FlatStyle.Popup;
@@ -429,6 +448,7 @@
             // 
             // lbl_YTURLHelp
             // 
+            lbl_YTURLHelp.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             lbl_YTURLHelp.AutoSize = true;
             lbl_YTURLHelp.BackColor = Color.DodgerBlue;
             lbl_YTURLHelp.FlatStyle = FlatStyle.Popup;
@@ -466,9 +486,8 @@
             Controls.Add(txt_URL);
             Controls.Add(label1);
             Font = new Font("Verdana", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
             Margin = new Padding(3, 2, 3, 2);
-            MaximizeBox = false;
+            MinimumSize = new Size(818, 497);
             Name = "Form1";
             Text = "YouTube Album Downloader v3.0";
             FormClosing += Form1_FormClosing;

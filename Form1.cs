@@ -168,15 +168,20 @@ namespace YTPD
                         string strargument;
                         if (chk_Cookies.Checked == true)
                         {
+                        // older versions saved only the file name: look for it next to the app
+                        string cookieFile = txt_Cookies.Text;
+                        if (!Path.IsPathRooted(cookieFile))
+                            cookieFile = Path.Combine(Application.StartupPath, cookieFile);
+
                         // ensure cookie file exists
-                        if (!File.Exists(txt_Cookies.Text))
+                        if (!File.Exists(cookieFile))
                         {
                             PauseSystem();
                             MessageBox.Show("Cookie file does not exist! Please select a valid cookie file or uncheck 'Use Cookies'.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                             return;
                         }
-                        // use cookies
-                        strargument = $"-o \"{fullpath}\" -i -t mp3 --cookies {txt_Cookies.Text} \"{link}\"";
+                        // use cookies (quoted: the path may contain spaces)
+                        strargument = $"-o \"{fullpath}\" -i -t mp3 --cookies \"{cookieFile}\" \"{link}\"";
                     }
                         else
                     {
@@ -953,8 +958,8 @@ namespace YTPD
                 // Check if the user clicked OK
                 if (result == DialogResult.OK)
                 {
-                    // Get the selected folder path
-                    string selectedFile = fileBrowserDialog.SafeFileName;
+                    // full path: the file name alone is only found as long as the app's current folder is the file's folder
+                    string selectedFile = fileBrowserDialog.FileName;
                     txt_Cookies.Text = selectedFile;
                     Properties.Settings.Default.CookieFile = selectedFile;
                     Properties.Settings.Default.Save();
